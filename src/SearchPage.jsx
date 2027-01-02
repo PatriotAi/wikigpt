@@ -69,6 +69,7 @@ function SearchView({ q, navigate }) {
   const [wikiData, setWikiData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [copyStatus, setCopyStatus] = useState(null);
   const abortRef = useRef(null);
 
   useEffect(() => {
@@ -128,6 +129,8 @@ function SearchView({ q, navigate }) {
         },
         body: JSON.stringify({
           model: OPENAI_MODEL,
+          // The model's default effort is "medium": slower and pricier than this task needs.
+          reasoning_effort: "low",
           messages: [
             { role: "system", content: systemPrompt },
             { role: "user", content: userContent },
@@ -150,6 +153,16 @@ function SearchView({ q, navigate }) {
       setError(err.message || "Сталася помилка при зверненні до API");
     } finally {
       if (abortRef.current === controller) setLoading(false);
+    }
+  };
+
+  const copyLink = async () => {
+    try {
+      // navigator.clipboard is undefined outside secure contexts (http, some webviews)
+      await navigator.clipboard.writeText(window.location.href);
+      setCopyStatus("Скопійовано ✓");
+    } catch {
+      setCopyStatus("Не вдалося скопіювати. Скопіюйте адресу з рядка браузера.");
     }
   };
 
@@ -196,14 +209,17 @@ function SearchView({ q, navigate }) {
           </button>
 
           <button
-            onClick={() =>
-              navigator.clipboard.writeText(window.location.href).catch(() => {})
-            }
+            onClick={copyLink}
             className="bg-gray-200 px-6 py-2 rounded-xl shadow hover:bg-gray-300"
             aria-label="Скопіювати посилання у буфер обміну"
           >
             Скопіювати посилання
           </button>
+          {copyStatus && (
+            <p role="status" className="text-sm text-gray-600 text-center">
+              {copyStatus}
+            </p>
+          )}
 
           <button
             onClick={() => navigate("/")}
